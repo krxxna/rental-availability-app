@@ -1,0 +1,15 @@
+{
+  "name": "rental-availability-app",
+  "version": "1.0.0",
+  "description": "Rental availability checker for Shopify",
+  "main": "api/availability.js",
+  "scripts": {
+    "start": "node api/availability.js",
+    "dev": "node api/availability.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "axios": "^1.6.0",
+    "cors": "^2.8.5"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/availability.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/availability",
+      "dest": "/api/availability.js"
+    },
+    {
+      "src": "/api/availability/health",
+      "dest": "/api/availability.js"
+    }
+  ]
+}
