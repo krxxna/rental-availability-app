@@ -1,21 +1,26 @@
-const express = require('express');
+// api/availability.js - Vercel Serverless Function
 const axios = require('axios');
-const cors = require('cors');
 
-const app = express();
+module.exports = async (req, res) => {
+  // Enable CORS
+  res.setHeader('Access-Control-Allow-Credentials', true);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
 
-// Enable CORS for Shopify
-app.use(cors({
-  origin: ['https://*.myshopify.com', 'http://localhost:3000'],
-  credentials: true
-}));
+  // Handle preflight requests
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
+  }
 
-app.use(express.json());
+  // Only allow GET requests
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
-// Availability check endpoint
-app.get('/', async (req, res) => {
   try {
-    console.log('Received request:', req.query);
+    console.log('📨 Received request query:', req.query);
     
     const { 
       product = 'HOT/00239', 
@@ -27,9 +32,9 @@ app.get('/', async (req, res) => {
 
     // Validate required fields
     if (!start_date || !end_date) {
-      return res.json({
+      return res.status(400).json({
         success: false,
-        error: 'Missing start_date or end_date'
+        error: 'Missing start_date or end_date parameters'
       });
     }
 
@@ -40,13 +45,9 @@ app.get('/', async (req, res) => {
         const day = date.getDate().toString().padStart(2, '0');
         const month = (date.getMonth() + 1).toString().padStart(2, '0');
         const year = date.getFullYear();
-        const hours = '12';
-        const minutes = '00';
-        const ampm = 'AM';
-        
-        return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`;
+        return `${day}/${month}/${year} 12:00 AM`;
       } catch (error) {
-        return '01/01/2024 12:00 AM'; // Fallback date
+        return '01/01/2024 12:00 AM';
       }
     };
 
@@ -56,43 +57,37 @@ app.get('/', async (req, res) => {
     // Build API URL
     const apiUrl = `https://billing.rentinvoice.in/api/Check?branchid=1635&mbranchid=1635&date=${encodeURIComponent(formattedStartDate)}&todate=${encodeURIComponent(formattedEndDate)}&product=${product}&size=${size}&color=${color}&type=rent`;
 
-    console.log('Calling API:', apiUrl);
+    console.log('🔗 Calling external API:', apiUrl);
 
-    // Call your rental API
+    // Call your rental API with timeout
     const response = await axios.get(apiUrl, {
-      timeout: 10000 // 10 second timeout
+      timeout: 10000
     });
 
-    console.log('API Response:', response.data);
+    console.log('✅ External API response:', response.data);
 
-    // Return formatted response
-    res.json({
+    // Return success response
+    res.status(200).json({
       success: true,
       available: response.data.available || false,
       message: response.data.message || 'Availability checked successfully',
-      rawData: response.data // Include full response for debugging
+      requestedDates: {
+        start: start_date,
+        end: end_date
+      },
+      rawData: response.data
     });
 
   } catch (error) {
-    console.error('API Error:', error.message);
+    console.error('❌ API Error:', error.message);
     
-    res.json({
+    // Return error response
+    res.status(500).json({
       success: false,
       available: false,
       error: 'Availability check failed',
-      message: error.message
+      message: error.message,
+      suggestion: 'Please check your parameters and try again'
     });
   }
-});
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
-    service: 'Rental Availability API',
-    timestamp: new Date().toISOString()
-  });
-});
-
-// Vercel serverless function handler
-module.exports = app;
+};

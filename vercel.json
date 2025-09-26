@@ -4,6 +4,10 @@
     {
       "src": "api/availability.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/test.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -12,7 +16,11 @@
       "dest": "/api/availability.js"
     },
     {
-      "src": "/api/availability/health",
+      "src": "/api/test",
+      "dest": "/api/test.js"
+    },
+    {
+      "src": "/api/health",
       "dest": "/api/availability.js"
     }
   ]
